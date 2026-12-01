@@ -6,24 +6,35 @@
 <title>Claude × Git ライブボード</title>
 <style>
   :root {
-    --bg: #f6f5f1; --card: #ffffff; --text: #1f1e1b; --muted: #6b6860;
-    --line: #e3e0d8; --accent: #d97757; --accent-soft: #fbe9e1;
-    --git: #2f6feb; --git-soft: #e4ecfd; --ok: #2e8b57;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #1a1917; --card: #24231f; --text: #f0eee8; --muted: #a29e94;
-      --line: #3a3833; --accent: #e8906f; --accent-soft: #3d2a22;
-      --git: #6ea0ff; --git-soft: #1e2a40; --ok: #5fc08a;
-    }
+    color-scheme: dark;
+    --bg: #0b0d12; --card: rgba(22, 26, 36, .78); --text: #e8ebf2; --muted: #8a92a6;
+    --line: #262c3a; --accent: #ff8a5c; --accent-soft: rgba(255, 138, 92, .14);
+    --git: #6ea8ff; --git-soft: rgba(110, 168, 255, .14); --ok: #3ddc97;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.6; }
-  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: 1.8rem; margin: 0 0 4px; }
+  body { margin: 0; color: var(--text); background-color: var(--bg);
+    background-image:
+      radial-gradient(900px 500px at 10% -10%, rgba(255, 138, 92, .16), transparent 60%),
+      radial-gradient(800px 500px at 100% 10%, rgba(110, 168, 255, .14), transparent 60%),
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: auto, auto, 32px 32px, 32px 32px;
+    background-attachment: fixed;
+    font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.6; min-height: 100vh; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: .02em;
+    background: linear-gradient(90deg, var(--accent), #ffd29c 45%, var(--git));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sub { color: var(--muted); margin: 0 0 28px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 20px;
+    backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04); }
+  h2 { color: #fff; }
+  .step.claude { box-shadow: 0 0 18px rgba(255, 138, 92, .25); }
+  .step.git { box-shadow: 0 0 18px rgba(110, 168, 255, .2); }
+  .stat .n { text-shadow: 0 0 14px currentColor; }
+  .avatar.claude { box-shadow: 0 0 12px rgba(255, 138, 92, .45); }
+  .badge.claude { box-shadow: 0 0 10px rgba(255, 138, 92, .5); }
+  code { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; color: #ffd29c; }
   h2 { font-size: 1.1rem; margin: 0 0 14px; }
 
   /* 流れ図 */
