@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude × Git ライブボード</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --text: #1f1e1b; --muted: #6b6860;
+    --line: #e3e0d8; --accent: #d97757; --accent-soft: #fbe9e1;
+    --git: #2f6feb; --git-soft: #e4ecfd; --ok: #2e8b57;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1917; --card: #24231f; --text: #f0eee8; --muted: #a29e94;
+      --line: #3a3833; --accent: #e8906f; --accent-soft: #3d2a22;
+      --git: #6ea0ff; --git-soft: #1e2a40; --ok: #5fc08a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.6; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.8rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+  h2 { font-size: 1.1rem; margin: 0 0 14px; }
+
+  /* 流れ図 */
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .step { flex: 1 1 120px; text-align: center; padding: 14px 8px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+  .step .ico { font-size: 1.8rem; }
+  .step b { display: block; font-size: .95rem; }
+  .step small { color: var(--muted); font-size: .78rem; }
+  .step.claude { background: var(--accent-soft); border-color: var(--accent); }
+  .step.git { background: var(--git-soft); border-color: var(--git); }
+  .arrow { color: var(--muted); font-size: 1.3rem; }
+  @media (max-width: 600px) { .arrow { transform: rotate(90deg); width: 100%; text-align: center; } }
+
+  /* 統計 */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat { text-align: center; padding: 12px; border-radius: 10px; background: var(--bg); }
+  .stat .n { font-size: 1.8rem; font-weight: 700; }
+  .stat .l { font-size: .8rem; color: var(--muted); }
+  .stat.c .n { color: var(--accent); }
+
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  select, button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .live { font-size: .8rem; color: var(--ok); }
+  .live::before { content: "●"; margin-right: 4px; animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* タイムライン */
+  ul.tl { list-style: none; padding: 0; margin: 0; }
+  ul.tl li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  ul.tl li:first-child { border-top: none; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 1.2rem; background: var(--git-soft); }
+  .avatar.claude { background: var(--accent-soft); }
+  .msg { font-weight: 600; word-break: break-word; }
+  .meta { font-size: .8rem; color: var(--muted); }
+  .meta a { color: var(--git); }
+  .badge { display: inline-block; font-size: .72rem; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; font-weight: 600; }
+  .badge.claude { background: var(--accent); color: #fff; }
+  .badge.human { background: var(--git-soft); color: var(--git); }
+  .empty, .err { color: var(--muted); text-align: center; padding: 20px; }
+  .err { color: var(--accent); }
+  code { background: var(--bg); padding: 1px 6px; border-radius: 6px; font-size: .88em; }
+  ol { padding-left: 1.3em; margin: 0; }
+  ol li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🤖 Claude × 🐙 Git ライブボード</h1>
+  <p class="sub">Claude がコードを書いて GitHub に push すると、その記録がここにリアルタイムで表示されます。</p>
+
+  <section class="card">
+    <h2>しくみ</h2>
+    <div class="flow">
+      <div class="step"><div class="ico">🧑‍💻</div><b>あなた</b><small>日本語でお願い</small></div>
+      <div class="arrow">→</div>
+      <div class="step claude"><div class="ico">🤖</div><b>Claude</b><small>コードを書く</small></div>
+      <div class="arrow">→</div>
+      <div class="step git"><div class="ico">📦</div><b>git commit / push</b><small>Claude が自分で実行</small></div>
+      <div class="arrow">→</div>
+      <div class="step git"><div class="ico">🐙</div><b>GitHub</b><small>履歴が残る</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="ico">📺</div><b>このページ</b><small>自動で表示</small></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📊 いまのリポジトリ <code id="repoName"></code></h2>
+    <div class="stats">
+      <div class="stat"><div class="n" id="sTotal">–</div><div class="l">コミット数</div></div>
+      <div class="stat c"><div class="n" id="sClaude">–</div><div class="l">Claude が関わった</div></div>
+      <div class="stat"><div class="n" id="sBranches">–</div><div class="l">ブランチ数</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🕒 コミット履歴</h2>
+    <div class="controls">
+      <label>ブランチ: <select id="branch"></select></label>
+      <button id="reload">🔄 更新</button>
+      <span class="live" id="live">30秒ごとに自動更新中</span>
+    </div>
+    <ul class="tl" id="tl"><li class="empty">読み込み中…</li></ul>
+  </section>
+
+  <section class="card">
+    <h2>🎓 後輩向けデモ手順</h2>
+    <ol>
+      <li>このページを開いたまま、Claude Code に「<code>demo/ にメッセージファイルを追加してコミットして push して</code>」とお願いする</li>
+      <li>Claude がファイル作成 → <code>git commit</code> → <code>git push</code> を自動で実行</li>
+      <li>数十秒後、上の履歴に <span class="badge claude">🤖 Claude</span> 付きのコミットが増える！</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+  // ===== 設定: 表示するリポジトリ =====
+  const OWNER = "anerchy420";
+  const REPO  = "test";
+  // ===================================
+
+  const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+  const $ = (id) => document.getElementById(id);
+  $("repoName").textContent = `${OWNER}/${REPO}`;
+
+  const isClaude = (c) => /Co-Authored-By:\s*Claude/i.test(c.commit.message) ||
+                          /claude/i.test(c.commit.author?.name || "");
+
+  function timeAgo(iso) {
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 60) return "たった今";
+    if (s < 3600) return `${Math.floor(s / 60)}分前`;
+    if (s < 86400) return `${Math.floor(s / 3600)}時間前`;
+    return `${Math.floor(s / 86400)}日前`;
+  }
+
+  const esc = (t) => t.replace(/[&<>"']/g, (ch) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
+
+  async function getJSON(url) {
+    const r = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+    if (!r.ok) throw new Error(`GitHub API ${r.status}`);
+    return r.json();
+  }
+
+  async function loadBranches() {
+    const branches = await getJSON(`${API}/branches?per_page=100`);
+    $("sBranches").textContent = branches.length;
+    const sel = $("branch");
+    const prev = sel.value;
+    sel.innerHTML = branches.map((b) => `<option>${esc(b.name)}</option>`).join("");
+    const params = new URLSearchParams(location.search);
+    const want = prev || params.get("branch") ||
+      (branches.find((b) => b.name.startsWith("claude/")) || branches[0] || {}).name;
+    if (want) sel.value = want;
+  }
+
+  async function loadCommits() {
+    const tl = $("tl");
+    const branch = $("branch").value;
+    if (!branch) { tl.innerHTML = `<li class="empty">まだコミットがありません</li>`; return; }
+    try {
+      const commits = await getJSON(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=50`);
+      $("sTotal").textContent = commits.length;
+      $("sClaude").textContent = commits.filter(isClaude).length;
+      tl.innerHTML = commits.map((c) => {
+        const claude = isClaude(c);
+        const title = c.commit.message.split("\n")[0];
+        return `<li>
+          <div class="avatar ${claude ? "claude" : ""}">${claude ? "🤖" : "🧑"}</div>
+          <div>
+            <div class="msg">${esc(title)}
+              <span class="badge ${claude ? "claude" : "human"}">${claude ? "🤖 Claude" : "🧑 人間"}</span></div>
+            <div class="meta">${esc(c.commit.author.name)} ・ ${timeAgo(c.commit.author.date)} ・
+              <a href="${c.html_url}" target="_blank" rel="noopener">${c.sha.slice(0, 7)}</a></div>
+          </div></li>`;
+      }).join("") || `<li class="empty">まだコミットがありません</li>`;
+    } catch (e) {
+      tl.innerHTML = `<li class="err">読み込みに失敗しました (${esc(e.message)})。少し待って「更新」を押してください。</li>`;
+    }
+  }
+
+  async function refresh() {
+    try { await loadBranches(); } catch (e) {
+      $("tl").innerHTML = `<li class="err">ブランチ取得に失敗しました (${esc(e.message)})</li>`; return;
+    }
+    await loadCommits();
+  }
+
+  $("branch").addEventListener("change", loadCommits);
+  $("reload").addEventListener("click", refresh);
+  refresh();
+  setInterval(refresh, 30000); // GitHub APIの制限(60回/時)に収まる間隔
+</script>
+</body>
+</html>
